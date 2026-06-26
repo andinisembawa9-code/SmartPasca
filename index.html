@@ -1,0 +1,2126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5">
+    <title>SmartPasca · Panen Sawit</title>
+    <!-- jsPDF CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, system-ui, sans-serif; }
+        body { background: #f5f7f0; display: flex; min-height: 100vh; }
+        
+        /* SIDEBAR */
+        .sidebar { 
+            width: 260px; 
+            background: #1a2e1f; 
+            color: #f5f0e1; 
+            padding: 1.5rem 0.5rem; 
+            display: flex; 
+            flex-direction: column; 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            height: 100%; 
+            overflow-y: auto; 
+            transition: transform 0.3s ease; 
+            z-index: 100; 
+            box-shadow: 2px 0 15px rgba(0,0,0,0.2);
+        }
+        .sidebar::-webkit-scrollbar { width: 4px; }
+        .sidebar::-webkit-scrollbar-thumb { background: #4a7a4a; border-radius: 10px; }
+        
+        .sidebar .brand { 
+            display: flex; 
+            align-items: center; 
+            gap: 12px; 
+            padding: 0 1rem 1.5rem; 
+            border-bottom: 2px solid #3d5e3f;
+            margin-bottom: 0.5rem;
+        }
+        .brand-icon { font-size: 2.5rem; line-height: 1; }
+        .brand-text h1 { 
+            font-size: 1.8rem; 
+            font-weight: 800; 
+            letter-spacing: -0.5px; 
+            color: #f9c74f;
+            line-height: 1.1;
+        }
+        .brand-text small { 
+            display: block; 
+            font-size: 0.65rem; 
+            opacity: 0.8; 
+            color: #c4d4a0;
+            letter-spacing: 0.3px;
+        }
+        
+        .nav { 
+            margin-top: 0.5rem; 
+            flex: 1;
+            padding: 0 0.2rem;
+        }
+        .nav a { 
+            display: flex; 
+            align-items: center; 
+            gap: 12px; 
+            padding: 0.7rem 1.2rem; 
+            margin: 0.15rem 0.3rem; 
+            border-radius: 12px; 
+            color: #d4dcc4; 
+            text-decoration: none; 
+            font-weight: 600; 
+            transition: all 0.2s; 
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+        .nav a:hover { 
+            background: #2e5a3a; 
+            color: #f9c74f; 
+        }
+        .nav a.active { 
+            background: #2e5a3a; 
+            color: #f9c74f;
+            box-shadow: inset 0 0 0 2px #f9c74f33;
+        }
+        .nav a i { 
+            font-size: 1.3rem; 
+            min-width: 28px; 
+            text-align: center;
+        }
+        
+        .logout-btn { 
+            margin-top: auto; 
+            padding: 0.8rem 1.5rem; 
+            background: #6d2e2e; 
+            color: white; 
+            border: none; 
+            border-radius: 12px; 
+            font-weight: 700; 
+            cursor: pointer; 
+            width: 90%; 
+            margin-left: 5%; 
+            margin-bottom: 1rem; 
+            transition: 0.2s;
+            font-size: 0.95rem;
+        }
+        .logout-btn:hover { background: #8f3a3a; transform: scale(1.02); }
+
+        /* MAIN CONTENT */
+        .main { 
+            margin-left: 270px; 
+            padding: 1.8rem 2rem; 
+            width: calc(100% - 270px); 
+            transition: 0.3s;
+            min-height: 100vh;
+        }
+
+        .page { 
+            display: none; 
+            animation: fade 0.25s ease; 
+        }
+        .page.active-page { display: block; }
+        @keyframes fade { 
+            0% { opacity: 0.3; transform: translateY(8px); } 
+            100% { opacity: 1; transform: translateY(0); } 
+        }
+
+        /* HEADER */
+        .top-header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 1.8rem; 
+            flex-wrap: wrap; 
+            gap: 10px;
+        }
+        .top-header h2 { 
+            font-size: 1.9rem; 
+            font-weight: 700; 
+            color: #1e3a2a; 
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+        }
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .export-btn { 
+            background: #f9a825; 
+            border: none; 
+            padding: 0.5rem 1.4rem; 
+            border-radius: 30px; 
+            font-weight: 700; 
+            color: #1e3a2a; 
+            cursor: pointer; 
+            display: inline-flex; 
+            align-items: center; 
+            gap: 6px; 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: 0.2s;
+            font-size: 0.85rem;
+        }
+        .export-btn:hover { background: #fbc02d; transform: scale(1.03); }
+        .export-btn.green { background: #2E7D32; color: white; }
+        .export-btn.green:hover { background: #388e3c; }
+
+        /* CARDS */
+        .card-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); 
+            gap: 1.2rem; 
+            margin-bottom: 2rem; 
+        }
+        .stat-card { 
+            border-radius: 20px; 
+            padding: 1.2rem 1.2rem; 
+            color: white; 
+            font-weight: 700; 
+            box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+            transition: 0.2s;
+        }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.12); }
+        .stat-card h3 { 
+            font-size: 0.75rem; 
+            opacity: 0.9; 
+            text-transform: uppercase; 
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+        .stat-card .value { 
+            font-size: 2.2rem; 
+            font-weight: 800; 
+            line-height: 1.2;
+        }
+        .stat-card .sub { font-size: 0.8rem; opacity: 0.8; margin-top: 4px; }
+
+        .bg-green { background: linear-gradient(135deg, #2E7D32, #43a047); }
+        .bg-gold { background: linear-gradient(135deg, #f9a825, #fbc02d); color: #1e2a1e; }
+        .bg-orange { background: linear-gradient(135deg, #e67e22, #f39c12); }
+        .bg-brown { background: linear-gradient(135deg, #5d4037, #795548); }
+        .bg-teal { background: linear-gradient(135deg, #00695c, #00897b); }
+        .bg-purple { background: linear-gradient(135deg, #4a148c, #6a1b9a); }
+        .bg-red { background: linear-gradient(135deg, #b71c1c, #d32f2f); }
+
+        .progress { 
+            background: rgba(255,255,255,0.25); 
+            height: 8px; 
+            border-radius: 10px; 
+            margin-top: 10px; 
+            overflow: hidden;
+        }
+        .progress-bar { 
+            height: 8px; 
+            border-radius: 10px; 
+            background: white; 
+            width: 0%; 
+            transition: width 0.6s ease;
+        }
+
+        /* SHORTCUTS */
+        .shortcut-grid { 
+            display: flex; 
+            flex-wrap: wrap; 
+            gap: 10px; 
+            margin: 20px 0 10px; 
+        }
+        .shortcut-btn { 
+            background: #1e3a2a; 
+            color: #f5f0e1; 
+            padding: 0.5rem 1.4rem; 
+            border-radius: 30px; 
+            text-decoration: none; 
+            font-weight: 600; 
+            font-size: 0.8rem; 
+            border: none; 
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .shortcut-btn:hover { background: #2e5a3a; transform: scale(1.04); }
+
+        /* FORMS */
+        .card-form { 
+            background: white; 
+            border-radius: 24px; 
+            padding: 1.8rem; 
+            box-shadow: 0 2px 12px rgba(0,0,0,0.05); 
+            margin-bottom: 2rem; 
+        }
+        .form-row { 
+            display: flex; 
+            flex-wrap: wrap; 
+            gap: 1rem; 
+            margin-bottom: 1rem; 
+        }
+        .form-row > * { flex: 1 0 180px; }
+        input, select, textarea { 
+            width: 100%; 
+            padding: 0.7rem 1.2rem; 
+            border: 2px solid #e0e8d6; 
+            border-radius: 30px; 
+            font-size: 0.9rem; 
+            background: #fafbf8;
+            transition: 0.2s;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: #2E7D32;
+            outline: none;
+            box-shadow: 0 0 0 3px #2E7D3240;
+        }
+        textarea { border-radius: 20px; resize: vertical; min-height: 60px; }
+
+        .btn-primary { 
+            background: #2E7D32; 
+            border: none; 
+            padding: 0.7rem 2.5rem; 
+            border-radius: 30px; 
+            color: white; 
+            font-weight: 700; 
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.95rem;
+        }
+        .btn-primary:hover { background: #388e3c; transform: scale(1.02); }
+        .btn-danger { 
+            background: #b71c1c; 
+            border: none; 
+            padding: 0.5rem 1.5rem; 
+            border-radius: 30px; 
+            color: white; 
+            font-weight: 700; 
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-danger:hover { background: #c62828; transform: scale(1.03); }
+        .btn-sm { padding: 0.3rem 1rem; font-size: 0.8rem; }
+
+        .badge { 
+            display: inline-block; 
+            padding: 0.2rem 1rem; 
+            border-radius: 30px; 
+            font-size: 0.7rem; 
+            font-weight: 700; 
+        }
+        .badge-green { background: #2E7D32; color: white; }
+        .badge-yellow { background: #f9a825; color: #1e1e1e; }
+        .badge-red { background: #b71c1c; color: white; }
+        .badge-gray { background: #9e9e9e; color: white; }
+
+        .card-item { 
+            background: white; 
+            border-radius: 16px; 
+            padding: 1rem 1.4rem; 
+            margin-bottom: 0.8rem; 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04); 
+            display: flex; 
+            flex-wrap: wrap; 
+            justify-content: space-between; 
+            align-items: center;
+            border-left: 4px solid #2E7D32;
+            transition: 0.2s;
+        }
+        .card-item:hover { box-shadow: 0 4px 14px rgba(0,0,0,0.07); }
+        .card-item .info { flex: 1; min-width: 150px; }
+        .card-item .info strong { font-size: 1.05rem; color: #1e3a2a; }
+        .card-item .info .detail { font-size: 0.85rem; color: #555; margin-top: 2px; }
+        .item-actions { display: flex; gap: 8px; align-items: center; }
+
+        /* TABLES */
+        .table-wrap { 
+            background: white; 
+            border-radius: 20px; 
+            overflow: hidden; 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            overflow-x: auto;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th { 
+            background: #1e3a2a; 
+            color: white; 
+            padding: 0.9rem 1rem; 
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        td { 
+            padding: 0.8rem 1rem; 
+            border-bottom: 1px solid #edf0e6; 
+            font-size: 0.9rem;
+        }
+        tr:hover td { background: #f8faf5; }
+
+        /* FLOAT BUTTON */
+        .float-btn { 
+            position: fixed; 
+            bottom: 28px; 
+            right: 28px; 
+            background: linear-gradient(135deg, #2E7D32, #43a047);
+            color: white; 
+            border: none; 
+            border-radius: 60px; 
+            padding: 0.9rem 1.8rem; 
+            font-size: 1.2rem; 
+            box-shadow: 0 6px 24px rgba(46,125,50,0.4); 
+            cursor: pointer; 
+            z-index: 50; 
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+            font-weight: 700;
+            transition: 0.3s;
+        }
+        .float-btn:hover { transform: scale(1.05) translateY(-2px); box-shadow: 0 8px 30px rgba(46,125,50,0.5); }
+
+        .popup-ringkasan { 
+            display: none; 
+            position: fixed; 
+            bottom: 100px; 
+            right: 30px; 
+            background: white; 
+            padding: 1.5rem 2rem; 
+            border-radius: 24px; 
+            max-width: 320px; 
+            box-shadow: 0 12px 40px rgba(0,0,0,0.15); 
+            z-index: 60; 
+            border-left: 6px solid #f9a825;
+        }
+        .popup-ringkasan.show { display: block; animation: fade 0.2s ease; }
+        .popup-ringkasan h4 { color: #1e3a2a; margin-bottom: 8px; }
+        .popup-ringkasan p { margin: 4px 0; color: #333; }
+
+        /* LOGIN - DIPERBAIKI */
+        .login-page { 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            width: 100%;
+            background: linear-gradient(135deg, #e8ede0, #f5f7f0);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 9999;
+        }
+        .login-box { 
+            background: white; 
+            padding: 3.5rem 3rem; 
+            border-radius: 40px; 
+            box-shadow: 0 20px 60px rgba(0,0,0,0.12); 
+            text-align: center; 
+            max-width: 420px; 
+            width: 90%;
+            margin: auto;
+            position: relative;
+        }
+        .login-box .brand-icon { font-size: 4.5rem; display: block; margin-bottom: 0.5rem; }
+        .login-box h1 { 
+            color: #1e3a2a; 
+            font-size: 2.8rem; 
+            font-weight: 800;
+            margin-bottom: 0.25rem;
+        }
+        .login-box .tagline { 
+            color: #6d4c2a; 
+            margin-bottom: 2rem; 
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+        .login-box input { 
+            margin-bottom: 1rem; 
+            padding: 0.9rem 1.2rem;
+            border-radius: 30px;
+            border: 2px solid #e0e8d6;
+            width: 100%;
+            font-size: 1rem;
+        }
+        .login-box input:focus {
+            border-color: #2E7D32;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(46,125,50,0.2);
+        }
+        .login-box .btn-primary { 
+            width: 100%; 
+            padding: 0.9rem; 
+            font-size: 1.1rem;
+            margin-top: 0.5rem;
+        }
+        .error-msg { 
+            color: #b71c1c; 
+            margin-top: 1rem; 
+            font-weight: 600;
+            padding: 0.5rem;
+            background: #ffebee;
+            border-radius: 12px;
+        }
+        .hidden { display: none; }
+
+        /* HAMBURGER */
+        .hamburger { 
+            display: none; 
+            background: #1e3a2a; 
+            color: white; 
+            border: none; 
+            font-size: 1.8rem; 
+            padding: 0.3rem 1rem; 
+            border-radius: 12px; 
+            cursor: pointer;
+            margin-bottom: 1rem;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) { 
+            .sidebar { 
+                transform: translateX(-100%); 
+                width: 260px; 
+            } 
+            .sidebar.open { transform: translateX(0); } 
+            .main { 
+                margin-left: 0; 
+                width: 100%; 
+                padding: 1rem; 
+            } 
+            .hamburger { display: inline-block; } 
+            .top-header h2 { font-size: 1.4rem; }
+            .stat-card .value { font-size: 1.7rem; }
+            .card-grid { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+            .login-box { 
+                padding: 2.5rem 1.5rem;
+                width: 92%;
+            }
+            .login-box h1 { font-size: 2.2rem; }
+        }
+        @media (max-width: 480px) {
+            .card-grid { grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+            .stat-card { padding: 0.8rem; }
+            .stat-card .value { font-size: 1.3rem; }
+            .form-row > * { flex: 1 0 100%; }
+            .login-box { padding: 2rem 1.2rem; }
+            .login-box .brand-icon { font-size: 3.5rem; }
+            .login-box h1 { font-size: 1.8rem; }
+        }
+
+        /* overlay */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.3);
+            z-index: 90;
+        }
+        .sidebar-overlay.show { display: block; }
+    </style>
+</head>
+<body>
+
+<!-- SIDEBAR OVERLAY -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- SIDEBAR -->
+<nav class="sidebar" id="sidebar">
+    <div class="brand">
+        <span class="brand-icon">🌿</span>
+        <div class="brand-text">
+            <h1>SmartPasca</h1>
+            <small>Pantau Panen, Tingkatkan Hasil</small>
+        </div>
+    </div>
+    <div class="nav" id="navLinks">
+        <a data-page="dashboard" class="active"><i>📊</i> Dashboard</a>
+        <a data-page="pemanen"><i>👨‍🌾</i> Biodata Pemanen</a>
+        <a data-page="blok"><i>🌳</i> Data Blok</a>
+        <a data-page="rencana"><i>📅</i> Rencana Panen</a>
+        <a data-page="realisasi"><i>✅</i> Realisasi Panen</a>
+        <a data-page="mutu"><i>🍃</i> Catatan Mutu</a>
+        <a data-page="kesalahan"><i>⚠️</i> Log Kesalahan</a>
+        <a data-page="laporan"><i>📈</i> Laporan Bulanan</a>
+        <a data-page="rekap"><i>🏆</i> Rekap Pemanen</a>
+        <a data-page="jurnal"><i>📓</i> Jurnal Harian</a>
+        <a data-page="mandor"><i>🧑‍💼</i> Biodata Mandor</a>
+        <a data-page="pengaturan"><i>⚙️</i> Pengaturan</a>
+    </div>
+    <button class="logout-btn" id="logoutBtn">🚪 Keluar</button>
+</nav>
+
+<!-- MAIN CONTENT -->
+<div class="main" id="mainContent">
+
+    <button class="hamburger" id="hamburgerBtn">☰ Menu</button>
+
+    <!-- PAGE: DASHBOARD -->
+    <div id="page-dashboard" class="page active-page">
+        <div class="top-header">
+            <h2>📊 Dashboard</h2>
+            <div class="header-actions">
+                <button class="export-btn" data-export="dashboard">📄 Export PDF</button>
+            </div>
+        </div>
+        <div class="card-grid" id="dashCards"></div>
+        <div class="shortcut-grid" id="shortcutGrid"></div>
+        <div style="background:white; padding:1.5rem; border-radius:24px; margin-top:1rem;">
+            <h4 style="margin-bottom:1rem; color:#1e3a2a;">📈 Tren Panen Mingguan</h4>
+            <canvas id="dashChart" height="120"></canvas>
+        </div>
+    </div>
+
+    <!-- PAGE: PEMANEN -->
+    <div id="page-pemanen" class="page">
+        <div class="top-header">
+            <h2>👨‍🌾 Biodata Pemanen</h2>
+            <div class="header-actions">
+                <button class="export-btn" data-export="pemanen">📄 Export PDF</button>
+            </div>
+        </div>
+        <div class="card-form">
+            <div class="form-row">
+                <input id="pNama" placeholder="Nama Lengkap *">
+                <input id="pNik" placeholder="NIK / No. Identitas">
+                <input id="pTgl" type="date" placeholder="Tanggal Lahir">
+            </div>
+            <div class="form-row">
+                <input id="pKontak" placeholder="No. Kontak">
+                <input id="pAlamat" placeholder="Alamat">
+                <input id="pBlok" placeholder="Blok Tetap">
+                <select id="pStatus">
+                    <option value="Aktif">Aktif</option>
+                    <option value="Cuti">Cuti</option>
+                    <option value="Berhenti">Berhenti</option>
+                </select>
+            </div>
+            <button class="btn-primary" id="simpanPemanen">Simpan Pemanen</button>
+        </div>
+        <div id="listPemanen"></div>
+    </div>
+
+    <!-- PAGE: BLOK -->
+    <div id="page-blok" class="page">
+        <div class="top-header">
+            <h2>🌳 Data Blok Kebun</h2>
+            <div class="header-actions">
+                <button class="export-btn" data-export="blok">📄 Export PDF</button>
+            </div>
+        </div>
+        <div class="card-form">
+            <div class="form-row">
+                <input id="bNama" placeholder="Nama/Kode Blok *">
+                <input id="bLuas" placeholder="Luas (Ha)" type="number" step="0.01">
+                <input id="bPokok" placeholder="Jumlah Pokok Produktif" type="number">
+            </div>
+            <div class="form-row">
+                <input id="bAfdeling" placeholder="Afdeling/Divisi">
+                <input id="bGps" placeholder="Koordinat GPS">
+                <select id="bStatus">
+                    <option value="Aktif">Aktif</option>
+                    <option value="Rehabilitasi">Rehabilitasi</option>
+                    <option value="Tidak Aktif">Tidak Aktif</option>
+                </select>
+            </div>
+            <button class="btn-primary" id="simpanBlok">Simpan Blok</button>
+            <button class="btn-danger" id="resetBlokBtn" style="margin-left:10px;">Reset Form</button>
+        </div>
+        <div id="listBlok"></div>
+    </div>
+
+    <!-- PAGE: RENCANA -->
+    <div id="page-rencana" class="page">
+        <div class="top-header">
+            <h2>📅 Rencana Panen Harian</h2>
+            <div class="header-actions">
+                <button class="export-btn" data-export="rencana">📄 Export PDF</button>
+            </div>
+        </div>
+        <div class="card-form">
+            <div class="form-row">
+                <input id="rTgl" type="date">
+                <select id="rBlok"><option value="">Pilih Blok</option></select>
+                <input id="rTargetTandan" placeholder="Target Tandan (janjang)" type="number">
+            </div>
+            <div class="form-row">
+                <input id="rTargetBerat" placeholder="Target Berat (kg)" type="number">
+                <select id="rPemanen"><option value="">Pilih Pemanen</option></select>
+                <input id="rMandor" placeholder="Mandor/Pengawas">
+            </div>
+            <button class="btn-primary" id="simpanRencana">Simpan Rencana</button>
+        </div>
+        <div id="listRencana"></div>
+    </div>
+
+    <!-- PAGE: REALISASI -->
+    <div id="page-realisasi" class="page">
+        <div class="top-header">
+            <h2>✅ Realisasi Panen</h2>
+            <div class="header-actions">
+                <button class="export-btn" data-export="realisasi">📄 Export PDF</button>
+            </div>
+        </div>
+        <div class="card-form">
+            <div class="form-row">
+                <input id="realTgl" type="date">
+                <select id="realPemanen"><option value="">Pilih Pemanen</option></select>
+                <select id="realBlok"><option value="">Pilih Blok</option></select>
+            </div>
+            <div class="form-row">
+                <input id="realJml" placeholder="Jml Tandan Aktual" type="number">
+                <input id="realBerat" placeholder="Berat Aktual (kg)" type="number">
+                <input id="realMentah" placeholder="Buah Mentah (janjang)" type="number">
+                <input id="realLewat" placeholder="Buah Lewat Matang" type="number">
+            </div>
+            <div class="form-row">
+                <input id="realMulai" type="time" placeholder="Waktu Mulai">
+                <input id="realSelesai" type="time" placeholder="Waktu Selesai">
+                <input id="realCatatan" placeholder="Catatan Kendala">
+            </div>
+            <button class="btn-primary" id="simpanRealisasi">Simpan Realisasi</button>
+        </div>
+        <div id="listRealisasi"></div>
+    </div>
+
+    <!-- PAGE: MUTU -->
+    <div id="page-mutu" class="page">
+        <div class="top-header">
+            <h2>🍃 Catatan Mutu Panen</h2>
+            <div class="header-actions">
+                <button class="export-btn" data-export="mutu">📄 Export PDF</button>
+            </div>
+        </div>
+        <div class="card-form">
+            <div class="form-row">
+                <input id="mTgl" type="date">
+                <select id="mBlok"><option value="">Pilih Blok</option></select>
+                <select id="mPemanen"><option value="">Pilih Pemanen</option></select>
+            </div>
+            <div class="form-row">
+                <input id="mSegar" placeholder="% Buah Segar" type="number" step="0.1">
+                <input id="mMentah" placeholder="% Buah Mentah" type="number" step="0.1">
+                <input id="mLewat" placeholder="% Buah Lewat Matang" type="number" step="0.1">
+                <input id="mBrondol" placeholder="% Brondolan Lepas" type="number" step="0.1">
+            </div>
+            <input id="mCatatan" placeholder="Catatan Mutu">
+            <button class="btn-primary" id="simpanMutu">Simpan Mutu</button>
+        </div>
+        <div id="listMutu"></div>
+    </div>
+
+    <!-- PAGE: KESALAHAN -->
+    <div id="page-kesalahan" class="page">
+        <div class="top-header">
+            <h2>⚠️ Log Kesalahan Panen</h2>
+            <div class="header-actions">
+                <button class="export-btn" data-export="kesalahan">📄 Export PDF</button>
+            </div>
+        </div>
+        <div class="card-form" id="formKesalahan">
+            <div id="kesalahanFields"></div>
+            <div class="form-row">
+                <input id="kPemanen" placeholder="Nama Pemanen *">
+                <input id="kTgl" type="date">
+            </div>
+            <button class="btn-primary" id="simpanKesalahan">Simpan Log</button>
+        </div>
+        <div id="listKesalahan"></div>
+    </div>
+
+    <!-- PAGE: LAPORAN -->
+    <div id="page-laporan" class="page">
+        <div class="top-header">
+            <h2>📈 Laporan Bulanan Panen</h2>
+            <div class="header-actions">
+                <button class="export-btn" data-export="laporan">📄 Export PDF</button>
+                <button class="export-btn green" id="csvLaporan">⬇️ Export CSV</button>
+            </div>
+        </div>
+        <div id="laporanTable"></div>
+    </div>
+
+    <!-- PAGE: REKAP -->
+    <div id="page-rekap" class="page">
+        <div class="top-header">
+            <h2>🏆 Rekap Kinerja Pemanen</h2>
+            <div class="header-actions">
+                <button class="export-btn" data-export="rekap">📄 Export PDF</button>
+            </div>
+        </div>
+        <div class="card-form" style="padding:1rem;">
+            <div class="form-row">
+                <input id="filterBulan" type="month">
+                <select id="filterBlokRekap"><option value="">Semua Blok</option></select>
+            </div>
+        </div>
+        <div id="rekapTable"></div>
+    </div>
+
+    <!-- PAGE: JURNAL -->
+    <div id="page-jurnal" class="page">
+        <div class="top-header">
+            <h2>📓 Jurnal Harian / Catatan Lapangan</h2>
+            <div class="header-actions">
+                <button class="export-btn" data-export="jurnal">📄 Export PDF</button>
+            </div>
+        </div>
+        <div class="card-form">
+            <div class="form-row">
+                <input id="jTgl" type="date">
+                <select id="jBlok"><option value="">Pilih Blok</option></select>
+                <select id="jKondisi">
+                    <option value="Baik">Baik</option>
+                    <option value="Cukup">Cukup</option>
+                    <option value="Buruk">Buruk</option>
+                </select>
+            </div>
+            <textarea id="jCatatan" rows="2" placeholder="Catatan lapangan..."></textarea>
+            <button class="btn-primary" id="simpanJurnal">Simpan Catatan</button>
+        </div>
+        <div id="listJurnal"></div>
+    </div>
+
+    <!-- PAGE: MANDOR -->
+    <div id="page-mandor" class="page">
+        <div class="top-header">
+            <h2>🧑‍💼 Biodata Mandor / Asisten</h2>
+            <div class="header-actions">
+                <button class="export-btn" data-export="mandor">📄 Export PDF</button>
+            </div>
+        </div>
+        <div class="card-form">
+            <div class="form-row">
+                <input id="mNama" placeholder="Nama Lengkap *">
+                <input id="mTtl" placeholder="Tempat, Tanggal Lahir">
+                <input id="mNip" placeholder="NIP">
+            </div>
+            <div class="form-row">
+                <input id="mKontak" placeholder="No. Kontak">
+                <input id="mEmail" placeholder="Email">
+                <select id="mJabatan">
+                    <option value="Mandor">Mandor</option>
+                    <option value="Asisten Afdeling">Asisten Afdeling</option>
+                    <option value="Asisten Kepala">Asisten Kepala</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <input id="mAfdeling" placeholder="Afdeling yang Dikelola">
+                <input id="mMotto" placeholder="Motto Kerja">
+            </div>
+            <button class="btn-primary" id="simpanMandor">Simpan</button>
+        </div>
+        <div id="listMandor"></div>
+    </div>
+
+    <!-- PAGE: PENGATURAN -->
+    <div id="page-pengaturan" class="page">
+        <div class="top-header">
+            <h2>⚙️ Pengaturan</h2>
+        </div>
+        <div class="card-form" style="text-align:center;">
+            <p style="color:#666; margin-bottom:1.5rem;">Hati-hati! Menghapus semua data tidak dapat dibatalkan.</p>
+            <button class="btn-danger" id="resetDataBtn" style="padding:0.8rem 3rem; font-size:1rem;">⚠️ Reset Semua Data</button>
+        </div>
+    </div>
+
+</div>
+
+<!-- FLOATING BUTTON -->
+<button class="float-btn" id="floatBtn">🌿 Ringkasan Hari Ini</button>
+<div class="popup-ringkasan" id="popupRingkasan">
+    <div id="ringkasanContent"></div>
+</div>
+
+<script>
+    // ============================================================
+    // DATA LAYER
+    // ============================================================
+    const DB = {
+        get(k) { 
+            try {
+                return JSON.parse(localStorage.getItem('smart_'+k)) || []; 
+            } catch(e) {
+                return [];
+            }
+        },
+        set(k, v) { 
+            localStorage.setItem('smart_'+k, JSON.stringify(v)); 
+        },
+        getObj(k) { 
+            try {
+                return JSON.parse(localStorage.getItem('smart_'+k)) || {}; 
+            } catch(e) {
+                return {};
+            }
+        },
+        setObj(k, v) { 
+            localStorage.setItem('smart_'+k, JSON.stringify(v)); 
+        }
+    };
+
+    // Initialize default data if not exist
+    const defaultKeys = ['pemanen', 'blok', 'rencana', 'realisasi', 'mutu', 'kesalahan', 'jurnal', 'mandor'];
+    defaultKeys.forEach(k => { 
+        if (!localStorage.getItem('smart_'+k)) DB.set(k, []); 
+    });
+    
+    // Admin default
+    if (!localStorage.getItem('smart_admin')) {
+        localStorage.setItem('smart_admin', JSON.stringify({ username: 'admin', password: 'smartpasca123' }));
+    }
+
+    // Session
+    let currentUser = JSON.parse(localStorage.getItem('smart_session')) || null;
+    let editingId = null;
+    let chartInstance = null;
+
+    // ============================================================
+    // AUTH
+    // ============================================================
+    function requireAuth() {
+        if (!currentUser) {
+            document.getElementById('mainContent').style.display = 'none';
+            document.getElementById('sidebar').style.display = 'none';
+            showLogin();
+            return false;
+        }
+        document.getElementById('mainContent').style.display = 'block';
+        document.getElementById('sidebar').style.display = 'flex';
+        return true;
+    }
+
+    function showLogin() {
+        document.body.innerHTML = `
+            <div class="login-page">
+                <div class="login-box">
+                    <div class="brand-icon">🌿</div>
+                    <h1>SmartPasca</h1>
+                    <p class="tagline">Pantau Panen, Tingkatkan Hasil</p>
+                    <input id="loginUser" placeholder="Username" value="admin">
+                    <input id="loginPass" type="password" placeholder="Password" value="smartpasca123">
+                    <button class="btn-primary" id="loginBtn">Masuk</button>
+                    <div id="loginError" class="error-msg hidden"></div>
+                </div>
+            </div>
+        `;
+        
+        // Style untuk memastikan login di tengah
+        const style = document.createElement('style');
+        style.textContent = `
+            .login-page {
+                display: flex !important;
+                justify-content: center !important;
+                align-items: center !important;
+                min-height: 100vh !important;
+                width: 100% !important;
+                background: linear-gradient(135deg, #e8ede0, #f5f7f0) !important;
+                position: fixed !important;
+                top: 0 !important;
+                left: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                z-index: 9999 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .login-box {
+                background: white !important;
+                padding: 3.5rem 3rem !important;
+                border-radius: 40px !important;
+                box-shadow: 0 20px 60px rgba(0,0,0,0.12) !important;
+                text-align: center !important;
+                max-width: 420px !important;
+                width: 90% !important;
+                margin: auto !important;
+                position: relative !important;
+            }
+            body {
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: hidden !important;
+            }
+            @media (max-width: 768px) {
+                .login-box { padding: 2.5rem 1.5rem !important; width: 92% !important; }
+                .login-box h1 { font-size: 2.2rem !important; }
+            }
+            @media (max-width: 480px) {
+                .login-box { padding: 2rem 1.2rem !important; }
+                .login-box .brand-icon { font-size: 3.5rem !important; }
+                .login-box h1 { font-size: 1.8rem !important; }
+            }
+        `;
+        document.head.appendChild(style);
+        
+        document.getElementById('loginBtn').addEventListener('click', () => {
+            const u = document.getElementById('loginUser').value;
+            const p = document.getElementById('loginPass').value;
+            const admin = JSON.parse(localStorage.getItem('smart_admin'));
+            if (u === admin.username && p === admin.password) {
+                localStorage.setItem('smart_session', JSON.stringify({ user: u }));
+                location.reload();
+            } else {
+                const err = document.getElementById('loginError');
+                err.classList.remove('hidden');
+                err.innerText = '❌ Username atau password salah!';
+            }
+        });
+        document.getElementById('loginPass').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') document.getElementById('loginBtn').click();
+        });
+    }
+
+    if (!requireAuth()) { /* showLogin already */ }
+
+    // ============================================================
+    // LOGOUT
+    // ============================================================
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+        localStorage.removeItem('smart_session');
+        location.reload();
+    });
+
+    // ============================================================
+    // NAVIGATION
+    // ============================================================
+    const navLinks = document.querySelectorAll('.nav a');
+    const pages = document.querySelectorAll('.page');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+
+    function navigateTo(pageId) {
+        pages.forEach(p => p.classList.remove('active-page'));
+        const target = document.getElementById('page-' + pageId);
+        if (target) target.classList.add('active-page');
+        navLinks.forEach(a => a.classList.remove('active'));
+        const activeLink = document.querySelector(`.nav a[data-page="${pageId}"]`);
+        if (activeLink) activeLink.classList.add('active');
+        sidebar.classList.remove('open');
+        overlay.classList.remove('show');
+        renderAll();
+    }
+
+    navLinks.forEach(a => {
+        a.addEventListener('click', function(e) {
+            e.preventDefault();
+            const page = this.dataset.page;
+            if (page) navigateTo(page);
+        });
+    });
+
+    document.getElementById('hamburgerBtn').addEventListener('click', () => {
+        sidebar.classList.toggle('open');
+        overlay.classList.toggle('show');
+    });
+    overlay.addEventListener('click', () => {
+        sidebar.classList.remove('open');
+        overlay.classList.remove('show');
+    });
+
+    // ============================================================
+    // SHORTCUTS
+    // ============================================================
+    function renderShortcuts() {
+        const grid = document.getElementById('shortcutGrid');
+        const menus = [
+            { id: 'pemanen', icon: '👨‍🌾', label: 'Pemanen' },
+            { id: 'blok', icon: '🌳', label: 'Blok' },
+            { id: 'rencana', icon: '📅', label: 'Rencana' },
+            { id: 'realisasi', icon: '✅', label: 'Realisasi' },
+            { id: 'mutu', icon: '🍃', label: 'Mutu' },
+            { id: 'kesalahan', icon: '⚠️', label: 'Kesalahan' },
+            { id: 'laporan', icon: '📈', label: 'Laporan' },
+            { id: 'rekap', icon: '🏆', label: 'Rekap' },
+            { id: 'jurnal', icon: '📓', label: 'Jurnal' },
+            { id: 'mandor', icon: '🧑‍💼', label: 'Mandor' }
+        ];
+        grid.innerHTML = menus.map(m => 
+            `<button class="shortcut-btn" data-page="${m.id}">${m.icon} ${m.label}</button>`
+        ).join('');
+        grid.querySelectorAll('.shortcut-btn').forEach(b => {
+            b.addEventListener('click', function() {
+                navigateTo(this.dataset.page);
+            });
+        });
+    }
+    renderShortcuts();
+
+    // ============================================================
+    // DASHBOARD
+    // ============================================================
+    function renderDashboard() {
+        const pemanen = DB.get('pemanen');
+        const blok = DB.get('blok');
+        const rencana = DB.get('rencana');
+        const realisasi = DB.get('realisasi');
+        const kesalahan = DB.get('kesalahan');
+        const today = new Date().toISOString().slice(0, 10);
+
+        const todayRencana = rencana.filter(r => r.tgl === today);
+        const todayRealisasi = realisasi.filter(r => r.tgl === today);
+        const targetTandan = todayRencana.reduce((a, b) => a + parseInt(b.targetTandan || 0), 0);
+        const aktualTandan = todayRealisasi.reduce((a, b) => a + parseInt(b.jml || 0), 0);
+        const totalBerat = todayRealisasi.reduce((a, b) => a + parseInt(b.berat || 0), 0);
+        const blokSelesai = new Set(todayRealisasi.map(r => r.blok)).size;
+        const totalBlok = blok.length;
+        const pemanenAktif = pemanen.filter(p => p.status === 'Aktif').length;
+        const kesalahanHari = kesalahan.filter(k => k.tgl === today).length;
+        const efisiensi = targetTandan > 0 ? Math.round((aktualTandan / targetTandan) * 100) : 0;
+
+        const cards = [
+            { label: 'Total Tandan Hari Ini', value: `${aktualTandan} / ${targetTandan || 0}`, sub: `${efisiensi}% efisiensi`, bg: 'bg-green' },
+            { label: 'Total Berat (kg)', value: `${totalBerat} kg`, sub: `${todayRealisasi.length} entri`, bg: 'bg-gold' },
+            { label: 'Blok Selesai', value: `${blokSelesai} / ${totalBlok}`, sub: `${totalBlok - blokSelesai} tersisa`, bg: 'bg-orange' },
+            { label: 'Pemanen Aktif', value: pemanenAktif, sub: `${pemanen.length} total`, bg: 'bg-brown' },
+            { label: 'Kesalahan Hari Ini', value: kesalahanHari, sub: kesalahanHari > 0 ? '⚠️ Perlu perhatian' : '✅ Bersih', bg: kesalahanHari > 0 ? 'bg-red' : 'bg-teal' },
+            { label: 'Target Hari Ini', value: targetTandan, sub: `${aktualTandan} terkumpul`, bg: 'bg-purple' }
+        ];
+
+        document.getElementById('dashCards').innerHTML = cards.map(c => `
+            <div class="stat-card ${c.bg}">
+                <h3>${c.label}</h3>
+                <div class="value">${c.value}</div>
+                <div class="sub">${c.sub || ''}</div>
+                ${c.label.includes('Efisiensi') ? `<div class="progress"><div class="progress-bar" style="width:${Math.min(efisiensi,100)}%"></div></div>` : ''}
+            </div>
+        `).join('');
+
+        // Chart
+        const ctx = document.getElementById('dashChart')?.getContext('2d');
+        if (ctx) {
+            if (chartInstance) chartInstance.destroy();
+            const days = [...Array(7)].map((_, i) => {
+                const d = new Date();
+                d.setDate(d.getDate() - (6 - i));
+                return d.toISOString().slice(0, 10);
+            });
+            const data = days.map(d => 
+                realisasi.filter(r => r.tgl === d).reduce((a, b) => a + parseInt(b.jml || 0), 0)
+            );
+            const labels = days.map(d => d.slice(5));
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Jumlah Tandan',
+                        data: data,
+                        backgroundColor: ['#2E7D32', '#43a047', '#66bb6a', '#81c784', '#a5d6a7', '#c8e6c9', '#2E7D32'],
+                        borderRadius: 6,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#e8ede0' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+    }
+
+    // ============================================================
+    // CRUD HELPERS
+    // ============================================================
+    function saveItem(key, item, idField = 'id') {
+        const data = DB.get(key);
+        if (editingId) {
+            const idx = data.findIndex(d => d.id === editingId);
+            if (idx > -1) {
+                data[idx] = { ...data[idx], ...item };
+            }
+            editingId = null;
+        } else {
+            item.id = Date.now() + Math.random() * 1000;
+            data.push(item);
+        }
+        DB.set(key, data);
+        renderAll();
+    }
+
+    function deleteItem(key, id) {
+        if (!confirm('Yakin ingin menghapus data ini?')) return;
+        let data = DB.get(key);
+        data = data.filter(d => d.id !== id);
+        DB.set(key, data);
+        renderAll();
+    }
+
+    function editItem(key, id, formFields) {
+        editingId = id;
+        const data = DB.get(key);
+        const item = data.find(d => d.id === id);
+        if (item) {
+            Object.keys(formFields).forEach(k => {
+                const el = document.getElementById(formFields[k]);
+                if (el) el.value = item[k] || '';
+            });
+            document.querySelector('.card-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
+
+    // ============================================================
+    // PEMANEN
+    // ============================================================
+    function renderPemanen() {
+        const data = DB.get('pemanen');
+        const container = document.getElementById('listPemanen');
+        if (!data.length) {
+            container.innerHTML = '<p style="color:#888;padding:1rem;">Belum ada data pemanen. Tambahkan sekarang!</p>';
+            return;
+        }
+        container.innerHTML = data.map(p => `
+            <div class="card-item">
+                <div class="info">
+                    <strong>${p.nama || 'Tanpa Nama'}</strong>
+                    <div class="detail">${p.nik || '-'} · ${p.kontak || '-'} · Blok: ${p.blok || '-'}</div>
+                    <div style="margin-top:4px;">
+                        <span class="badge ${p.status === 'Aktif' ? 'badge-green' : p.status === 'Cuti' ? 'badge-yellow' : 'badge-red'}">${p.status || 'Aktif'}</span>
+                    </div>
+                </div>
+                <div class="item-actions">
+                    <button class="btn-primary btn-sm" onclick="editPemanen(${p.id})">✏️ Edit</button>
+                    <button class="btn-danger btn-sm" onclick="hapusPemanen(${p.id})">🗑️</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    window.editPemanen = (id) => editItem('pemanen', id, {
+        nama: 'pNama', nik: 'pNik', tgl: 'pTgl', kontak: 'pKontak',
+        alamat: 'pAlamat', blok: 'pBlok', status: 'pStatus'
+    });
+    window.hapusPemanen = (id) => deleteItem('pemanen', id);
+
+    document.getElementById('simpanPemanen').addEventListener('click', () => {
+        const item = {
+            nama: document.getElementById('pNama').value.trim(),
+            nik: document.getElementById('pNik').value.trim(),
+            tgl: document.getElementById('pTgl').value,
+            kontak: document.getElementById('pKontak').value.trim(),
+            alamat: document.getElementById('pAlamat').value.trim(),
+            blok: document.getElementById('pBlok').value.trim(),
+            status: document.getElementById('pStatus').value
+        };
+        if (!item.nama) return alert('Nama Lengkap wajib diisi!');
+        saveItem('pemanen', item);
+        ['pNama', 'pNik', 'pTgl', 'pKontak', 'pAlamat', 'pBlok'].forEach(id => document.getElementById(id).value = '');
+        document.getElementById('pStatus').value = 'Aktif';
+    });
+
+    // ============================================================
+    // BLOK
+    // ============================================================
+    function renderBlok() {
+        const data = DB.get('blok');
+        const container = document.getElementById('listBlok');
+        const totalLuas = data.reduce((a, b) => a + parseFloat(b.luas || 0), 0);
+        const totalPokok = data.reduce((a, b) => a + parseInt(b.pokok || 0), 0);
+        
+        let html = `
+            <div style="background:#e8f0e6;border-radius:16px;padding:1rem 1.5rem;margin-bottom:1.5rem;display:flex;flex-wrap:wrap;gap:2rem;">
+                <span>🌳 <strong>Total Luas:</strong> ${totalLuas.toFixed(1)} Ha</span>
+                <span>🌴 <strong>Total Pokok:</strong> ${totalPokok}</span>
+                <span>📦 <strong>Jumlah Blok:</strong> ${data.length}</span>
+            </div>
+        `;
+        if (!data.length) {
+            html += '<p style="color:#888;padding:0.5rem;">Belum ada data blok. Tambahkan blok baru!</p>';
+        } else {
+            html += data.map(b => `
+                <div class="card-item" style="border-left-color: ${b.status === 'Aktif' ? '#2E7D32' : b.status === 'Rehabilitasi' ? '#f9a825' : '#b71c1c'};">
+                    <div class="info">
+                        <strong>${b.nama || 'Tanpa Nama'}</strong>
+                        <div class="detail">Luas: ${b.luas || 0} Ha · Pokok: ${b.pokok || 0} · Afdeling: ${b.afdeling || '-'}</div>
+                        <div style="margin-top:4px;">
+                            <span class="badge ${b.status === 'Aktif' ? 'badge-green' : b.status === 'Rehabilitasi' ? 'badge-yellow' : 'badge-red'}">${b.status || 'Aktif'}</span>
+                            ${b.gps ? `<span style="font-size:0.7rem;color:#888;margin-left:10px;">📍 ${b.gps}</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn-primary btn-sm" onclick="editBlok(${b.id})">✏️ Edit</button>
+                        <button class="btn-danger btn-sm" onclick="hapusBlok(${b.id})">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        container.innerHTML = html;
+    }
+
+    window.editBlok = (id) => editItem('blok', id, {
+        nama: 'bNama', luas: 'bLuas', pokok: 'bPokok',
+        afdeling: 'bAfdeling', gps: 'bGps', status: 'bStatus'
+    });
+    window.hapusBlok = (id) => deleteItem('blok', id);
+
+    document.getElementById('simpanBlok').addEventListener('click', function() {
+        const nama = document.getElementById('bNama').value.trim();
+        const luas = document.getElementById('bLuas').value.trim();
+        const pokok = document.getElementById('bPokok').value.trim();
+        const afdeling = document.getElementById('bAfdeling').value.trim();
+        const gps = document.getElementById('bGps').value.trim();
+        const status = document.getElementById('bStatus').value;
+
+        if (!nama) {
+            alert('❌ Nama/Kode Blok wajib diisi!');
+            document.getElementById('bNama').focus();
+            return;
+        }
+
+        const existingData = DB.get('blok');
+        const isDuplicate = existingData.some(item => 
+            item.nama.toLowerCase() === nama.toLowerCase() && item.id !== editingId
+        );
+        if (isDuplicate) {
+            alert('❌ Nama blok "' + nama + '" sudah ada! Gunakan nama yang berbeda.');
+            document.getElementById('bNama').focus();
+            return;
+        }
+
+        const item = {
+            nama: nama,
+            luas: luas || '0',
+            pokok: pokok || '0',
+            afdeling: afdeling || '-',
+            gps: gps || '-',
+            status: status
+        };
+
+        saveItem('blok', item);
+        
+        document.getElementById('bNama').value = '';
+        document.getElementById('bLuas').value = '';
+        document.getElementById('bPokok').value = '';
+        document.getElementById('bAfdeling').value = '';
+        document.getElementById('bGps').value = '';
+        document.getElementById('bStatus').value = 'Aktif';
+        editingId = null;
+        
+        const btn = this;
+        const originalText = btn.textContent;
+        btn.textContent = '✅ Tersimpan!';
+        btn.style.background = '#2E7D32';
+        setTimeout(() => {
+            btn.textContent = originalText;
+            btn.style.background = '';
+        }, 2000);
+    });
+
+    document.getElementById('resetBlokBtn').addEventListener('click', function() {
+        if (confirm('Reset form blok?')) {
+            document.getElementById('bNama').value = '';
+            document.getElementById('bLuas').value = '';
+            document.getElementById('bPokok').value = '';
+            document.getElementById('bAfdeling').value = '';
+            document.getElementById('bGps').value = '';
+            document.getElementById('bStatus').value = 'Aktif';
+            editingId = null;
+            this.textContent = '✅ Form direset';
+            setTimeout(() => this.textContent = 'Reset Form', 1500);
+        }
+    });
+
+    // ============================================================
+    // RENCANA
+    // ============================================================
+    function renderRencana() {
+        const data = DB.get('rencana');
+        const container = document.getElementById('listRencana');
+        if (!data.length) {
+            container.innerHTML = '<p style="color:#888;padding:1rem;">Belum ada rencana panen.</p>';
+            return;
+        }
+        const sorted = [...data].sort((a, b) => (a.tgl || '').localeCompare(b.tgl || ''));
+        container.innerHTML = `
+            <div class="table-wrap">
+                <table>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Blok</th>
+                        <th>Target Tandan</th>
+                        <th>Target Berat</th>
+                        <th>Pemanen</th>
+                        <th>Mandor</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                    ${sorted.map(r => `
+                        <tr>
+                            <td>${r.tgl || '-'}</td>
+                            <td>${r.blok || '-'}</td>
+                            <td>${r.targetTandan || 0}</td>
+                            <td>${r.targetBerat || 0}</td>
+                            <td>${r.pemanen || '-'}</td>
+                            <td>${r.mandor || '-'}</td>
+                            <td><span class="badge ${r.status === 'Selesai' ? 'badge-green' : r.status === 'Sedang Berlangsung' ? 'badge-yellow' : 'badge-gray'}">${r.status || 'Belum Mulai'}</span></td>
+                            <td><button class="btn-danger btn-sm" onclick="hapusRencana(${r.id})">🗑️</button></td>
+                        </tr>
+                    `).join('')}
+                </table>
+            </div>
+        `;
+    }
+
+    window.hapusRencana = (id) => deleteItem('rencana', id);
+
+    document.getElementById('simpanRencana').addEventListener('click', () => {
+        const item = {
+            tgl: document.getElementById('rTgl').value,
+            blok: document.getElementById('rBlok').value,
+            targetTandan: document.getElementById('rTargetTandan').value.trim(),
+            targetBerat: document.getElementById('rTargetBerat').value.trim(),
+            pemanen: document.getElementById('rPemanen').value,
+            mandor: document.getElementById('rMandor').value.trim(),
+            status: 'Belum Mulai'
+        };
+        if (!item.tgl || !item.blok) return alert('Tanggal dan Blok wajib diisi!');
+        saveItem('rencana', item);
+        document.getElementById('rTgl').value = '';
+        document.getElementById('rTargetTandan').value = '';
+        document.getElementById('rTargetBerat').value = '';
+        document.getElementById('rMandor').value = '';
+    });
+
+    // ============================================================
+    // REALISASI
+    // ============================================================
+    function renderRealisasi() {
+        const data = DB.get('realisasi');
+        const container = document.getElementById('listRealisasi');
+        if (!data.length) {
+            container.innerHTML = '<p style="color:#888;padding:1rem;">Belum ada data realisasi.</p>';
+            return;
+        }
+        container.innerHTML = data.map(r => {
+            const efisiensi = r.efisiensi || 0;
+            const warn = efisiensi < 80 ? '🔴' : efisiensi > 110 ? '🟡' : '✅';
+            return `
+                <div class="card-item">
+                    <div class="info">
+                        <strong>${r.pemanen || '-'}</strong>
+                        <div class="detail">Blok: ${r.blok || '-'} · Tgl: ${r.tgl || '-'}</div>
+                        <div class="detail">Tandan: ${r.jml || 0} · Berat: ${r.berat || 0} kg · Efisiensi: ${efisiensi}% ${warn}</div>
+                        ${r.catatan ? `<div class="detail" style="color:#666;">📝 ${r.catatan}</div>` : ''}
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn-danger btn-sm" onclick="hapusRealisasi(${r.id})">🗑️</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    window.hapusRealisasi = (id) => deleteItem('realisasi', id);
+
+    document.getElementById('simpanRealisasi').addEventListener('click', () => {
+        const tgl = document.getElementById('realTgl').value;
+        const pemanen = document.getElementById('realPemanen').value;
+        const blok = document.getElementById('realBlok').value;
+        const jml = parseInt(document.getElementById('realJml').value) || 0;
+        const berat = parseInt(document.getElementById('realBerat').value) || 0;
+        
+        if (!tgl || !pemanen || !blok) return alert('Tanggal, Pemanen, dan Blok wajib diisi!');
+        
+        const rencana = DB.get('rencana').find(r => r.blok === blok && r.tgl === tgl);
+        const target = parseInt(rencana?.targetTandan || 1);
+        const efisiensi = target > 0 ? Math.round((jml / target) * 100) : 0;
+        
+        const item = {
+            tgl,
+            pemanen,
+            blok,
+            jml,
+            berat,
+            mentah: document.getElementById('realMentah').value.trim(),
+            lewat: document.getElementById('realLewat').value.trim(),
+            mulai: document.getElementById('realMulai').value,
+            selesai: document.getElementById('realSelesai').value,
+            catatan: document.getElementById('realCatatan').value.trim(),
+            efisiensi
+        };
+        saveItem('realisasi', item);
+        ['realJml', 'realBerat', 'realMentah', 'realLewat', 'realMulai', 'realSelesai', 'realCatatan'].forEach(id => document.getElementById(id).value = '');
+    });
+
+    // ============================================================
+    // MUTU
+    // ============================================================
+    function renderMutu() {
+        const data = DB.get('mutu');
+        const container = document.getElementById('listMutu');
+        if (!data.length) {
+            container.innerHTML = '<p style="color:#888;padding:1rem;">Belum ada catatan mutu.</p>';
+            return;
+        }
+        container.innerHTML = `
+            <div class="table-wrap">
+                <table>
+                    <tr>
+                        <th>Tgl</th>
+                        <th>Blok</th>
+                        <th>Pemanen</th>
+                        <th>Segar</th>
+                        <th>Mentah</th>
+                        <th>Lewat Matang</th>
+                        <th>Brondolan</th>
+                        <th>Catatan</th>
+                        <th>Aksi</th>
+                    </tr>
+                    ${data.map(m => `
+                        <tr>
+                            <td>${m.tgl || '-'}</td>
+                            <td>${m.blok || '-'}</td>
+                            <td>${m.pemanen || '-'}</td>
+                            <td>${m.segar || 0}%</td>
+                            <td style="color:${parseInt(m.mentah) > 5 ? '#b71c1c' : '#333'}; font-weight:${parseInt(m.mentah) > 5 ? 'bold' : 'normal'}">${m.mentah || 0}%</td>
+                            <td style="color:${parseInt(m.lewat) > 10 ? '#b71c1c' : '#333'}; font-weight:${parseInt(m.lewat) > 10 ? 'bold' : 'normal'}">${m.lewat || 0}%</td>
+                            <td>${m.brondol || 0}%</td>
+                            <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${m.catatan || '-'}</td>
+                            <td><button class="btn-danger btn-sm" onclick="hapusMutu(${m.id})">🗑️</button></td>
+                        </tr>
+                    `).join('')}
+                </table>
+            </div>
+        `;
+    }
+
+    window.hapusMutu = (id) => deleteItem('mutu', id);
+
+    document.getElementById('simpanMutu').addEventListener('click', () => {
+        const item = {
+            tgl: document.getElementById('mTgl').value,
+            blok: document.getElementById('mBlok').value,
+            pemanen: document.getElementById('mPemanen').value,
+            segar: document.getElementById('mSegar').value.trim(),
+            mentah: document.getElementById('mMentah').value.trim(),
+            lewat: document.getElementById('mLewat').value.trim(),
+            brondol: document.getElementById('mBrondol').value.trim(),
+            catatan: document.getElementById('mCatatan').value.trim()
+        };
+        if (!item.tgl) return alert('Tanggal wajib diisi!');
+        saveItem('mutu', item);
+        ['mSegar', 'mMentah', 'mLewat', 'mBrondol', 'mCatatan'].forEach(id => document.getElementById(id).value = '');
+    });
+
+    // ============================================================
+    // KESALAHAN
+    // ============================================================
+    function renderKesalahan() {
+        const data = DB.get('kesalahan');
+        const container = document.getElementById('listKesalahan');
+        if (!data.length) {
+            container.innerHTML = '<p style="color:#888;padding:1rem;">Belum ada log kesalahan.</p>';
+            return;
+        }
+        container.innerHTML = data.map(k => `
+            <div class="card-item">
+                <div class="info">
+                    <strong>${k.pemanen || '-'}</strong>
+                    <div class="detail">Tanggal: ${k.tgl || '-'} · Total Kesalahan: ${k.total || 0}</div>
+                </div>
+                <div class="item-actions">
+                    <button class="btn-danger btn-sm" onclick="hapusKesalahan(${k.id})">🗑️</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    window.hapusKesalahan = (id) => deleteItem('kesalahan', id);
+
+    function initKesalahanFields() {
+        const errs = [
+            'Buah dipanen sebelum matang (buah mentah)',
+            'Buah terlalu matang / busuk saat dipanen',
+            'Brondolan lepas tidak dikutip dan ditinggal di lapangan',
+            'Pelepah tidak dicacah dan menghalangi pokok lain',
+            'Tandan dipotong dengan tangkai terlalu panjang',
+            'Jalur pikul / trek tidak dibersihkan setelah panen',
+            'Alat panen (egrek/dodos) tertinggal di lapangan',
+            'Panen di blok yang salah (bukan blok yang dijadwalkan)',
+            'Tandan dibiarkan terkena tanah langsung sebelum diangkut',
+            'Pemanen tidak hadir tanpa laporan ke mandor'
+        ];
+        document.getElementById('kesalahanFields').innerHTML = errs.map((e, i) => `
+            <div style="display:flex;align-items:center;gap:1rem;margin-bottom:0.5rem;flex-wrap:wrap;">
+                <label style="flex:2;font-size:0.9rem;color:#333;">${i+1}. ${e}</label>
+                <input id="err${i}" type="number" min="0" placeholder="Jumlah" style="flex:1;min-width:80px;">
+            </div>
+        `).join('');
+    }
+    initKesalahanFields();
+
+    document.getElementById('simpanKesalahan').addEventListener('click', () => {
+        const fields = document.querySelectorAll('#kesalahanFields input[type="number"]');
+        let total = 0;
+        const errs = {};
+        fields.forEach((inp, i) => {
+            const val = parseInt(inp.value) || 0;
+            total += val;
+            errs['err' + i] = val;
+        });
+        const pemanen = document.getElementById('kPemanen').value.trim();
+        if (!pemanen) return alert('Nama Pemanen wajib diisi!');
+        const item = {
+            ...errs,
+            total,
+            pemanen,
+            tgl: document.getElementById('kTgl').value || new Date().toISOString().slice(0, 10)
+        };
+        saveItem('kesalahan', item);
+        fields.forEach(inp => inp.value = '');
+        document.getElementById('kPemanen').value = '';
+    });
+
+    // ============================================================
+    // LAPORAN
+    // ============================================================
+    function renderLaporan() {
+        const rencana = DB.get('rencana');
+        const realisasi = DB.get('realisasi');
+        const kesalahan = DB.get('kesalahan');
+        
+        const weeks = ['Minggu 1', 'Minggu 2', 'Minggu 3', 'Minggu 4'];
+        const data = weeks.map((w, i) => {
+            const startDay = i * 7 + 1;
+            const endDay = (i + 1) * 7;
+            const r = rencana.filter(r => {
+                if (!r.tgl) return false;
+                const d = new Date(r.tgl);
+                return d.getDate() >= startDay && d.getDate() <= endDay;
+            });
+            const re = realisasi.filter(r => {
+                if (!r.tgl) return false;
+                const d = new Date(r.tgl);
+                return d.getDate() >= startDay && d.getDate() <= endDay;
+            });
+            const totalR = r.reduce((a, b) => a + parseInt(b.targetTandan || 0), 0);
+            const totalA = re.reduce((a, b) => a + parseInt(b.jml || 0), 0);
+            const totalBerat = re.reduce((a, b) => a + parseInt(b.berat || 0), 0);
+            const efisiensi = totalR > 0 ? Math.round((totalA / totalR) * 100) : 0;
+            const blokSelesai = new Set(re.map(r => r.blok)).size;
+            const kesalahanCount = kesalahan.filter(k => {
+                if (!k.tgl) return false;
+                const d = new Date(k.tgl);
+                return d.getDate() >= startDay && d.getDate() <= endDay;
+            }).reduce((a, b) => a + parseInt(b.total || 0), 0);
+            return { minggu: w, rencana: totalR, aktual: totalA, berat: totalBerat, efisiensi, blokSelesai, kesalahan: kesalahanCount };
+        });
+
+        document.getElementById('laporanTable').innerHTML = `
+            <div class="table-wrap">
+                <table>
+                    <tr>
+                        <th>Minggu</th>
+                        <th>Total Rencana</th>
+                        <th>Total Aktual</th>
+                        <th>Total Berat (kg)</th>
+                        <th>Efisiensi</th>
+                        <th>Blok Selesai</th>
+                        <th>Kesalahan</th>
+                    </tr>
+                    ${data.map(d => `
+                        <tr>
+                            <td><strong>${d.minggu}</strong></td>
+                            <td>${d.rencana}</td>
+                            <td>${d.aktual}</td>
+                            <td>${d.berat}</td>
+                            <td><span style="color:${d.efisiensi < 80 ? '#b71c1c' : d.efisiensi > 110 ? '#f9a825' : '#2E7D32'}">${d.efisiensi}%</span></td>
+                            <td>${d.blokSelesai}</td>
+                            <td>${d.kesalahan}</td>
+                        </tr>
+                    `).join('')}
+                </table>
+            </div>
+        `;
+    }
+
+    // ============================================================
+    // REKAP
+    // ============================================================
+    function renderRekap() {
+        const pemanen = DB.get('pemanen');
+        const realisasi = DB.get('realisasi');
+        const kesalahan = DB.get('kesalahan');
+        const filterBlok = document.getElementById('filterBlokRekap').value;
+        const filterBulan = document.getElementById('filterBulan').value;
+
+        const container = document.getElementById('rekapTable');
+        if (!pemanen.length) {
+            container.innerHTML = '<p style="color:#888;padding:1rem;">Belum ada data pemanen.</p>';
+            return;
+        }
+
+        let filteredRealisasi = realisasi;
+        if (filterBlok) {
+            filteredRealisasi = filteredRealisasi.filter(r => r.blok === filterBlok);
+        }
+        if (filterBulan) {
+            filteredRealisasi = filteredRealisasi.filter(r => r.tgl && r.tgl.startsWith(filterBulan));
+        }
+
+        const html = pemanen.map(p => {
+            const re = filteredRealisasi.filter(r => r.pemanen === p.nama);
+            const totalHari = new Set(re.map(r => r.tgl)).size;
+            const totalTandan = re.reduce((a, b) => a + parseInt(b.jml || 0), 0);
+            const totalBerat = re.reduce((a, b) => a + parseInt(b.berat || 0), 0);
+            const rata = totalHari > 0 ? Math.round(totalTandan / totalHari) : 0;
+            const jmlKesalahan = kesalahan.filter(k => k.pemanen === p.nama).reduce((a, b) => a + parseInt(b.total || 0), 0);
+            const skor = totalTandan - (jmlKesalahan * 2);
+            return { nama: p.nama, hari: totalHari, tandan: totalTandan, berat: totalBerat, rata, kesalahan: jmlKesalahan, skor };
+        }).sort((a, b) => b.skor - a.skor);
+
+        if (!html.length) {
+            container.innerHTML = '<p style="color:#888;padding:1rem;">Tidak ada data untuk filter ini.</p>';
+            return;
+        }
+
+        const maxSkor = html.length ? html[0].skor : 1;
+        const minSkor = html.length ? html[html.length - 1].skor : 0;
+
+        container.innerHTML = `
+            <div class="table-wrap">
+                <table>
+                    <tr>
+                        <th>Nama Pemanen</th>
+                        <th>Hari Kerja</th>
+                        <th>Total Tandan</th>
+                        <th>Total Berat (kg)</th>
+                        <th>Rata-rata/Hari</th>
+                        <th>Kesalahan</th>
+                        <th>Skor Kinerja</th>
+                    </tr>
+                    ${html.map(d => {
+                        const isBest = d.skor === maxSkor && maxSkor > 0;
+                        const isWorst = d.skor === minSkor && minSkor < maxSkor;
+                        return `
+                            <tr style="${isBest ? 'background:#e8f5e9;' : isWorst ? 'background:#ffebee;' : ''}">
+                                <td><strong>${d.nama}</strong> ${isBest ? '🏆' : isWorst ? '⚠️' : ''}</td>
+                                <td>${d.hari}</td>
+                                <td>${d.tandan}</td>
+                                <td>${d.berat}</td>
+                                <td>${d.rata}</td>
+                                <td>${d.kesalahan}</td>
+                                <td><strong style="color:${isBest ? '#2E7D32' : isWorst ? '#b71c1c' : '#333'}">${d.skor}</strong></td>
+                            </tr>
+                        `;
+                    }).join('')}
+                </table>
+            </div>
+        `;
+    }
+
+    document.getElementById('filterBulan').addEventListener('change', renderRekap);
+    document.getElementById('filterBlokRekap').addEventListener('change', renderRekap);
+
+    // ============================================================
+    // JURNAL
+    // ============================================================
+    function renderJurnal() {
+        const data = DB.get('jurnal');
+        const container = document.getElementById('listJurnal');
+        if (!data.length) {
+            container.innerHTML = '<p style="color:#888;padding:1rem;">Belum ada catatan jurnal.</p>';
+            return;
+        }
+        const sorted = [...data].sort((a, b) => (b.tgl || '').localeCompare(a.tgl || ''));
+        container.innerHTML = sorted.map(j => `
+            <div class="card-item">
+                <div class="info">
+                    <strong>📅 ${j.tgl || '-'}</strong>
+                    <div class="detail">Blok: ${j.blok || '-'} · Kondisi: <span class="badge ${j.kondisi === 'Baik' ? 'badge-green' : j.kondisi === 'Cukup' ? 'badge-yellow' : 'badge-red'}">${j.kondisi || 'Baik'}</span></div>
+                    <div class="detail" style="margin-top:4px;">${j.catatan || '-'}</div>
+                </div>
+                <div class="item-actions">
+                    <button class="btn-danger btn-sm" onclick="hapusJurnal(${j.id})">🗑️</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    window.hapusJurnal = (id) => deleteItem('jurnal', id);
+
+    document.getElementById('simpanJurnal').addEventListener('click', () => {
+        const item = {
+            tgl: document.getElementById('jTgl').value,
+            blok: document.getElementById('jBlok').value,
+            kondisi: document.getElementById('jKondisi').value,
+            catatan: document.getElementById('jCatatan').value.trim()
+        };
+        if (!item.tgl || !item.blok) return alert('Tanggal dan Blok wajib diisi!');
+        saveItem('jurnal', item);
+        document.getElementById('jCatatan').value = '';
+    });
+
+    // ============================================================
+    // MANDOR
+    // ============================================================
+    function renderMandor() {
+        const data = DB.get('mandor');
+        const container = document.getElementById('listMandor');
+        if (!data.length) {
+            container.innerHTML = '<p style="color:#888;padding:1rem;">Belum ada data mandor/asisten.</p>';
+            return;
+        }
+        container.innerHTML = data.map(m => `
+            <div class="card-item">
+                <div class="info">
+                    <strong>${m.nama || '-'}</strong>
+                    <div class="detail">${m.jabatan || '-'} · Afdeling: ${m.afdeling || '-'} · ${m.kontak || '-'}</div>
+                    <div class="detail" style="color:#666;font-style:italic;">"${m.motto || '-'}"</div>
+                </div>
+                <div class="item-actions">
+                    <button class="btn-primary btn-sm" onclick="editMandor(${m.id})">✏️ Edit</button>
+                    <button class="btn-danger btn-sm" onclick="hapusMandor(${m.id})">🗑️</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    window.editMandor = (id) => editItem('mandor', id, {
+        nama: 'mNama', ttl: 'mTtl', nip: 'mNip', kontak: 'mKontak',
+        email: 'mEmail', jabatan: 'mJabatan', afdeling: 'mAfdeling', motto: 'mMotto'
+    });
+    window.hapusMandor = (id) => deleteItem('mandor', id);
+
+    document.getElementById('simpanMandor').addEventListener('click', () => {
+        const item = {
+            nama: document.getElementById('mNama').value.trim(),
+            ttl: document.getElementById('mTtl').value.trim(),
+            nip: document.getElementById('mNip').value.trim(),
+            kontak: document.getElementById('mKontak').value.trim(),
+            email: document.getElementById('mEmail').value.trim(),
+            jabatan: document.getElementById('mJabatan').value,
+            afdeling: document.getElementById('mAfdeling').value.trim(),
+            motto: document.getElementById('mMotto').value.trim()
+        };
+        if (!item.nama) return alert('Nama Lengkap wajib diisi!');
+        saveItem('mandor', item);
+        ['mNama', 'mTtl', 'mNip', 'mKontak', 'mEmail', 'mAfdeling', 'mMotto'].forEach(id => document.getElementById(id).value = '');
+    });
+
+    // ============================================================
+    // POPUP RINGKASAN
+    // ============================================================
+    document.getElementById('floatBtn').addEventListener('click', () => {
+        const popup = document.getElementById('popupRingkasan');
+        popup.classList.toggle('show');
+        const real = DB.get('realisasi');
+        const today = new Date().toISOString().slice(0, 10);
+        const hari = real.filter(r => r.tgl === today);
+        const totalTandan = hari.reduce((a, b) => a + parseInt(b.jml || 0), 0);
+        const totalBerat = hari.reduce((a, b) => a + parseInt(b.berat || 0), 0);
+        const blokSelesai = new Set(hari.map(r => r.blok)).size;
+        const kesalahan = DB.get('kesalahan').filter(k => k.tgl === today).length;
+        document.getElementById('ringkasanContent').innerHTML = `
+            <h4>📌 Ringkasan ${today}</h4>
+            <p>🌴 Tandan: <strong>${totalTandan}</strong></p>
+            <p>⚖️ Berat: <strong>${totalBerat} kg</strong></p>
+            <p>📦 Blok selesai: <strong>${blokSelesai}</strong></p>
+            <p>⚠️ Kesalahan: <strong>${kesalahan}</strong> ${kesalahan > 5 ? '🔴' : ''}</p>
+        `;
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.float-btn') && !e.target.closest('.popup-ringkasan')) {
+            document.getElementById('popupRingkasan').classList.remove('show');
+        }
+    });
+
+    // ============================================================
+    // EXPORT PDF
+    // ============================================================
+    function exportToPDF(pageName, data) {
+        try {
+            if (typeof window.jspdf === 'undefined') {
+                alert('❌ Library jsPDF belum dimuat. Silakan refresh halaman.');
+                return;
+            }
+            
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'pt', 'a4');
+            const pageWidth = doc.internal.pageSize.getWidth();
+            
+            doc.setFontSize(24);
+            doc.setTextColor(46, 125, 50);
+            doc.text('🌿 SmartPasca', 40, 50);
+            
+            doc.setFontSize(18);
+            doc.setTextColor(30, 58, 42);
+            doc.text(`Laporan ${pageName.toUpperCase()}`, 40, 80);
+            
+            doc.setFontSize(10);
+            doc.setTextColor(100, 100, 100);
+            const dateStr = new Date().toLocaleDateString('id-ID', {
+                year: 'numeric', month: 'long', day: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            });
+            doc.text(`Dicetak: ${dateStr}`, 40, 100);
+            
+            doc.setDrawColor(200, 200, 200);
+            doc.line(40, 110, pageWidth - 40, 110);
+            
+            let y = 130;
+            const lineHeight = 20;
+            const maxY = 750;
+            
+            if (!data || data.length === 0) {
+                doc.setFontSize(12);
+                doc.setTextColor(150, 150, 150);
+                doc.text('Tidak ada data untuk ditampilkan.', 40, y);
+            } else {
+                data.slice(0, 50).forEach((item, index) => {
+                    if (y > maxY) {
+                        doc.addPage();
+                        y = 50;
+                    }
+                    
+                    doc.setFontSize(10);
+                    doc.setTextColor(30, 58, 42);
+                    
+                    doc.text(`${index + 1}.`, 40, y);
+                    
+                    const entries = Object.entries(item)
+                        .filter(([k]) => k !== 'id' && k !== 'total' && !k.startsWith('err'))
+                        .map(([k, v]) => `${k}: ${v || '-'}`)
+                        .join(' | ');
+                    
+                    const maxWidth = pageWidth - 80;
+                    const textLines = doc.splitTextToSize(entries, maxWidth);
+                    doc.text(textLines, 55, y);
+                    
+                    y += textLines.length * lineHeight + 5;
+                });
+            }
+            
+            const totalPages = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= totalPages; i++) {
+                doc.setPage(i);
+                doc.setFontSize(8);
+                doc.setTextColor(180, 180, 180);
+                doc.text(`Halaman ${i} dari ${totalPages}`, pageWidth - 100, doc.internal.pageSize.getHeight() - 20);
+                doc.text('SmartPasca - Sistem Manajemen Panen Sawit', 40, doc.internal.pageSize.getHeight() - 20);
+            }
+            
+            const fileName = `${pageName}_${new Date().toISOString().slice(0,10)}.pdf`;
+            doc.save(fileName);
+            
+            const btn = document.querySelector(`[data-export="${pageName}"]`);
+            if (btn) {
+                const originalText = btn.textContent;
+                btn.textContent = '✅ PDF Tersimpan!';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                }, 2000);
+            }
+            
+        } catch (error) {
+            console.error('Error export PDF:', error);
+            alert('❌ Gagal membuat PDF. Pastikan koneksi internet stabil untuk memuat library jsPDF.');
+        }
+    }
+
+    document.querySelectorAll('[data-export]').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            const pageName = this.dataset.export;
+            let data = [];
+            
+            switch(pageName) {
+                case 'dashboard':
+                    const realisasi = DB.get('realisasi');
+                    const pemanen = DB.get('pemanen');
+                    const blok = DB.get('blok');
+                    const kesalahan = DB.get('kesalahan');
+                    const today = new Date().toISOString().slice(0, 10);
+                    data = [{
+                        'Tanggal': today,
+                        'Total Tandan': realisasi.filter(r => r.tgl === today).reduce((a, b) => a + parseInt(b.jml || 0), 0),
+                        'Total Berat (kg)': realisasi.filter(r => r.tgl === today).reduce((a, b) => a + parseInt(b.berat || 0), 0),
+                        'Pemanen Aktif': pemanen.filter(p => p.status === 'Aktif').length,
+                        'Total Blok': blok.length,
+                        'Kesalahan Hari Ini': kesalahan.filter(k => k.tgl === today).length
+                    }];
+                    break;
+                case 'laporan':
+                    const rencanaData = DB.get('rencana');
+                    const realisasiData = DB.get('realisasi');
+                    const kesalahanData = DB.get('kesalahan');
+                    const weeks = ['Minggu 1', 'Minggu 2', 'Minggu 3', 'Minggu 4'];
+                    data = weeks.map((w, i) => {
+                        const startDay = i * 7 + 1;
+                        const endDay = (i + 1) * 7;
+                        const r = rencanaData.filter(r => {
+                            if (!r.tgl) return false;
+                            const d = new Date(r.tgl);
+                            return d.getDate() >= startDay && d.getDate() <= endDay;
+                        });
+                        const re = realisasiData.filter(r => {
+                            if (!r.tgl) return false;
+                            const d = new Date(r.tgl);
+                            return d.getDate() >= startDay && d.getDate() <= endDay;
+                        });
+                        return {
+                            'Minggu': w,
+                            'Rencana': r.reduce((a, b) => a + parseInt(b.targetTandan || 0), 0),
+                            'Aktual': re.reduce((a, b) => a + parseInt(b.jml || 0), 0),
+                            'Berat (kg)': re.reduce((a, b) => a + parseInt(b.berat || 0), 0),
+                            'Blok Selesai': new Set(re.map(r => r.blok)).size,
+                            'Kesalahan': kesalahanData.filter(k => {
+                                if (!k.tgl) return false;
+                                const d = new Date(k.tgl);
+                                return d.getDate() >= startDay && d.getDate() <= endDay;
+                            }).reduce((a, b) => a + parseInt(b.total || 0), 0)
+                        };
+                    });
+                    break;
+                case 'rekap':
+                    data = DB.get('pemanen').map(p => {
+                        const re = DB.get('realisasi').filter(r => r.pemanen === p.nama);
+                        const totalHari = new Set(re.map(r => r.tgl)).size;
+                        const totalTandan = re.reduce((a, b) => a + parseInt(b.jml || 0), 0);
+                        const totalBerat = re.reduce((a, b) => a + parseInt(b.berat || 0), 0);
+                        const jmlKesalahan = DB.get('kesalahan').filter(k => k.pemanen === p.nama).reduce((a, b) => a + parseInt(b.total || 0), 0);
+                        return {
+                            'Nama': p.nama,
+                            'Hari Kerja': totalHari,
+                            'Total Tandan': totalTandan,
+                            'Total Berat (kg)': totalBerat,
+                            'Kesalahan': jmlKesalahan,
+                            'Skor': totalTandan - (jmlKesalahan * 2)
+                        };
+                    }).sort((a, b) => b.Skor - a.Skor);
+                    break;
+                default:
+                    data = DB.get(pageName) || [];
+            }
+            
+            exportToPDF(pageName, data);
+        });
+    });
+
+    // ============================================================
+    // CSV LAPORAN
+    // ============================================================
+    document.getElementById('csvLaporan')?.addEventListener('click', () => {
+        const rencana = DB.get('rencana');
+        const realisasi = DB.get('realisasi');
+        const kesalahan = DB.get('kesalahan');
+        
+        const weeks = ['Minggu 1', 'Minggu 2', 'Minggu 3', 'Minggu 4'];
+        const data = weeks.map((w, i) => {
+            const startDay = i * 7 + 1;
+            const endDay = (i + 1) * 7;
+            const r = rencana.filter(r => r.tgl && new Date(r.tgl).getDate() >= startDay && new Date(r.tgl).getDate() <= endDay);
+            const re = realisasi.filter(r => r.tgl && new Date(r.tgl).getDate() >= startDay && new Date(r.tgl).getDate() <= endDay);
+            return {
+                minggu: w,
+                rencana: r.reduce((a, b) => a + parseInt(b.targetTandan || 0), 0),
+                aktual: re.reduce((a, b) => a + parseInt(b.jml || 0), 0),
+                berat: re.reduce((a, b) => a + parseInt(b.berat || 0), 0),
+                efisiensi: 0,
+                blokSelesai: new Set(re.map(r => r.blok)).size,
+                kesalahan: kesalahan.filter(k => k.tgl && new Date(k.tgl).getDate() >= startDay && new Date(k.tgl).getDate() <= endDay).reduce((a, b) => a + parseInt(b.total || 0), 0)
+            };
+        });
+
+        let csv = 'Minggu,Rencana,Aktual,Berat,Efisiensi,BlokSelesai,Kesalahan\n';
+        data.forEach(d => {
+            const efisiensi = d.rencana > 0 ? Math.round((d.aktual / d.rencana) * 100) : 0;
+            csv += `${d.minggu},${d.rencana},${d.aktual},${d.berat},${efisiensi},${d.blokSelesai},${d.kesalahan}\n`;
+        });
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `laporan_bulanan_${new Date().toISOString().slice(0,10)}.csv`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+    });
+
+    // ============================================================
+    // RESET DATA
+    // ============================================================
+    document.getElementById('resetDataBtn')?.addEventListener('click', () => {
+        if (!confirm('⚠️ PERINGATAN: Ini akan menghapus SEMUA data yang tersimpan!')) return;
+        if (!confirm('Ketik "reset" untuk konfirmasi')) return;
+        const input = prompt('Ketik "reset" untuk melanjutkan:');
+        if (input === 'reset') {
+            defaultKeys.forEach(k => DB.set(k, []));
+            renderAll();
+            alert('✅ Semua data telah direset.');
+        }
+    });
+
+    // ============================================================
+    // UPDATE SELECTS
+    // ============================================================
+    function updateSelects() {
+        const blokData = DB.get('blok');
+        const pemanenData = DB.get('pemanen');
+        
+        const blokOpts = blokData.map(b => `<option value="${b.nama}">${b.nama}</option>`).join('');
+        const pemanenOpts = pemanenData.map(p => `<option value="${p.nama}">${p.nama}</option>`).join('');
+
+        document.querySelectorAll('select#rBlok, select#mBlok, select#jBlok, select#realBlok').forEach(s => {
+            if (s && s.id !== 'filterBlokRekap') {
+                const current = s.value;
+                s.innerHTML = `<option value="">Pilih Blok</option>${blokOpts}`;
+                if (current && blokData.some(b => b.nama === current)) s.value = current;
+            }
+        });
+        document.querySelectorAll('select#rPemanen, select#mPemanen, select#realPemanen').forEach(s => {
+            if (s) {
+                const current = s.value;
+                s.innerHTML = `<option value="">Pilih Pemanen</option>${pemanenOpts}`;
+                if (current && pemanenData.some(p => p.nama === current)) s.value = current;
+            }
+        });
+        const filterBlok = document.getElementById('filterBlokRekap');
+        if (filterBlok) {
+            const current = filterBlok.value;
+            filterBlok.innerHTML = `<option value="">Semua Blok</option>${blokOpts}`;
+            if (current && blokData.some(b => b.nama === current)) filterBlok.value = current;
+        }
+    }
+
+    // ============================================================
+    // RENDER ALL
+    // ============================================================
+    function renderAll() {
+        updateSelects();
+        renderDashboard();
+        renderPemanen();
+        renderBlok();
+        renderRencana();
+        renderRealisasi();
+        renderMutu();
+        renderKesalahan();
+        renderLaporan();
+        renderRekap();
+        renderJurnal();
+        renderMandor();
+    }
+
+    // ============================================================
+    // INIT
+    // ============================================================
+    const hash = window.location.hash.replace('#', '');
+    if (hash) {
+        const link = document.querySelector(`.nav a[data-page="${hash}"]`);
+        if (link) link.click();
+    }
+
+    renderAll();
+
+    window.addEventListener('storage', (e) => {
+        if (e.key && e.key.startsWith('smart_')) {
+            renderAll();
+        }
+    });
+
+    console.log('🌿 SmartPasca siap digunakan!');
+    console.log('📦 Data tersimpan di localStorage.');
+</script>
+</body>
+</html>
